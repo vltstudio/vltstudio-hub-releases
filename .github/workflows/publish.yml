@@ -1,0 +1,31 @@
+name: Publish signed installers
+on:
+  push:
+    branches: ['incoming/**']
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y minisign
+      - name: Validate release, create update feed and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^incoming/(v[0-9]+\.[0-9]+\.[0-9]+)-[0-9]+-[0-9]+$ ]]
+          tag=${BASH_REMATCH[1]}
+          mkdir bundles
+          cat payload/part-* | tar -xf - -C bundles
+          python3 release.py "$tag"
+          gh release create "$tag" bundles/* --target main --title "VLTStudio Hub $tag" --notes "Windows x64 (NSIS), Linux x64 (AppImage), macOS (Intel and Apple Silicon). Tauri signature files accompany the installers. macOS packages are not notarized." --draft
+          gh release edit "$tag" --draft=false --latest
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME"
