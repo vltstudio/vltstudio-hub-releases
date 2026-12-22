@@ -26,6 +26,6 @@ jobs:
           mkdir bundles
           cat payload/part-* | tar -xf - -C bundles
           python3 release.py "$tag"
-          gh release create "$tag" bundles/* --target main --title "VLTStudio Hub $tag" --notes "Windows x64 (NSIS), Linux x64 (AppImage), macOS (Intel and Apple Silicon). Tauri signature files accompany the installers. macOS packages are not notarized." --draft
+          gh release create "$tag" bundles/* --target main --title "VLTStudio Hub $tag" --notes "Windows x64 (NSIS). The Tauri update signature accompanies the installer." --draft
           gh release edit "$tag" --draft=false --latest
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME"
