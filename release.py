@@ -42,6 +42,9 @@ with tempfile.TemporaryDirectory() as work:
             signature.write_bytes(base64.b64decode(encoded, validate=True))
             subprocess.run(["minisign", "-Vm", str(file), "-p", str(key),
                             "-x", str(signature), "-l"], check=True)
+            trusted = signature.read_text().splitlines()[2]
+            if "version:" + tag[1:] not in trusted.split("\t"):
+                raise ValueError(f"Signature version mismatch for {file}")
             checksums.append(f"{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}")
             if suffix == updater:
                 feed["platforms"][platform] = {"url": base + file.name, "signature": encoded}
